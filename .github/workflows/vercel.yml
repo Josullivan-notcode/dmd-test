@@ -1,0 +1,28 @@
+name: Deploy to Vercel
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["docs/**", ".github/workflows/vercel.yml"]
+  # The data workflow pushes with GITHUB_TOKEN, which doesn't trigger push events,
+  # so redeploy whenever it finishes.
+  workflow_run:
+    workflows: ["dm+d coverage test"]
+    types: [completed]
+    branches: [main]
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: team_odOUuJgPFrebtZKPq0zhsHM9
+      VERCEL_PROJECT_ID: prj_dQ0xaugV7IG1NRHMeEvH2NvrMFL4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Deploy docs/ to production
+        # The Vercel project's root directory is set to docs, so deploy from the repo root.
+        run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
