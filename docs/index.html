@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <title>Streamline drug search</title>
-<meta name="claude:search" content="A test prescribing screen that searches the NHS dm+d medicines list as you type. Each result shows the pack, supplier, legal category, NHS list and Drug Tariff prices, barcode and a marked-up price, with an add-to-order button. A side order panel takes quantity, dose instructions and delivery, and a not-found path requests that a product be stocked. Similar to a pharmacy ordering or drug formulary lookup.">
+<meta name="claude:search" content="A test search box for the NHS dm+d medicines list. Type a drug, brand, generic name or barcode and matching packs appear as you type, each showing supplier, legal category, NHS list or Drug Tariff price, barcode and dm+d ID. Similar to a drug formulary lookup.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,13 +17,11 @@ h2{font-size:20px;font-weight:500}
 header{background:var(--go);color:#04140c;padding-block:28px 22px}
 header p{margin:8px 0 0;max-width:62ch}
 .src{display:inline-block;margin-top:12px;font-size:13px;background:#04140c;color:#d9ffe9;border-radius:99px;padding:4px 12px}
-.wrap{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;padding-block:24px 48px}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.wrap{max-width:900px;margin:0 auto;padding-block:24px 48px}
 .search{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding-block:8px 12px;z-index:2}
 #q{width:100%;font:17px Inter,sans-serif;padding:14px 16px;border:2px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink)}
 #q:focus{outline:3px solid var(--go);outline-offset:2px}
 .opts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
-.opts input[type=number]{width:70px;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:14px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 12px;min-height:36px;cursor:pointer}
 .chip:hover{border-color:var(--go)}
@@ -36,28 +34,15 @@ header p{margin:8px 0 0;max-width:62ch}
 .tag.w{background:var(--warnbg);color:var(--warn)}
 .price{text-align:right;font-size:14px;color:var(--mute);white-space:nowrap}
 .price strong{display:block;font:700 22px "Space Grotesk",sans-serif;color:var(--ink)}
-button.add,button.main{font:600 15px Inter,sans-serif;background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;margin-top:6px}
-button.main{background:var(--go);color:#04140c;width:100%}
-button.ghost{font:500 14px Inter,sans-serif;background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
-button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
 .none{background:var(--warnbg);border-radius:10px;padding:18px;margin-top:8px}
-.none p{margin:0 0 10px}
-aside{align-self:start;position:sticky;top:16px;background:var(--mist);border-radius:14px;padding:18px}
-.line{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px}
-.line .top{display:flex;justify-content:space-between;gap:8px}
-.line label{font-size:13px;color:var(--mute)}
-.line input,.line textarea,aside select{width:100%;font:16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
-.row2{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:end}
-.tot{display:flex;justify-content:space-between;font:700 22px "Space Grotesk",sans-serif;border-top:2px solid var(--ink);padding-top:10px;margin-top:8px}
-.btns{display:grid;gap:8px;margin-top:12px}
-pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:260px}
+.none p{margin:0}
 .empty{color:var(--mute);font-size:14px}
 .note{font-size:13px;color:var(--mute);margin-top:24px}
 </style>
 
 <header class="band">
   <h1>Streamline drug search</h1>
-  <p>Test of the ClinicQ “Streamline” prescribing tab against free NHS dm+d data: search, check price and stock code, add to an order.</p>
+  <p>Test search of free NHS dm+d data for the Streamline prescribing tab. Type to search by brand, generic name or barcode.</p>
   <span class="src" id="src">Loading dm+d…</span>
 </header>
 
@@ -68,44 +53,25 @@ pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-r
     <input id="q" type="search" placeholder="Search drug, brand, generic or barcode, e.g. botox, mounjaro, 50123…" autocomplete="off" autofocus>
     <div class="opts">
      <div class="chips" id="chips"></div>
-     <label>Markup <input id="mk" type="number" min="0" max="500" step="5" value="30"> %</label>
      <label><input id="priced" type="checkbox"> Priced only</label>
     </div>
    </div>
    <div id="meta"></div>
    <div id="list"></div>
-   <p class="note">Prices are dm+d NHS indicative list price, or Drug Tariff price where there is no list price. Neither is a wholesaler trade price: real buy prices come from AAH, Alliance or eCAS at order time. Fillers and skin boosters are medical devices, so they aren't in dm+d; use “Request stock” for those.</p>
+   <p class="note">Prices are dm+d NHS indicative list price, or Drug Tariff price where there is no list price. Neither is a wholesaler trade price: real buy prices come from AAH, Alliance or eCAS at order time. Fillers and skin boosters are medical devices, so they aren't in dm+d.</p>
   </main>
 
-  <aside>
-   <h2>Order</h2>
-   <div id="cart"></div>
-   <label for="ship" class="sub" style="display:block;margin-top:12px">Delivery</label>
-   <select id="ship">
-    <option value="0|Royal Mail Tracked 24 (ambient)">Royal Mail Tracked 24 (ambient) · £4.95</option>
-    <option value="1|DPD next day, signature (cold chain)">DPD next day, signature (cold chain) · £12.50</option>
-    <option value="2|Collect from pharmacy">Collect from pharmacy · free</option>
-   </select>
-   <div class="tot"><span>Total</span><span id="tot">£0.00</span></div>
-   <div class="btns">
-    <button class="main" id="pay">Send payment link to patient</button>
-    <button class="ghost" id="acct">Charge clinic account</button>
-   </div>
-   <div id="out"></div>
-  </aside>
  </div>
 </div>
 
 <script>
 {
-const SHIP=[495,1250,0];
 const PRESETS=["botox","azzalure","mounjaro","wegovy","hyalase","lidocaine","profhilo"];
-let D={rows:[],suppliers:[]},cart=[],idx=[];
+let D={rows:[],suppliers:[]},idx=[];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gbp=p=>p==null?"—":"£"+(p/100).toFixed(2);
 const base=r=>r[6]??r[7];
-const sell=r=>base(r)==null?null:Math.round(base(r)*(1+(+$("#mk").value||0)/100));
 
 async function load(){
   for(const u of["data/dmd-index.json","data/sample.json"]){
@@ -130,52 +96,18 @@ function search(){
     if(toks.every(t=>idx[i].includes(t))&&(!priced||base(D.rows[i])!=null))hits.push(D.rows[i]);
   }
   $("#meta").textContent=hits.length?`${hits.length>=200?"200+":hits.length} packs`:"";
-  if(!hits.length){
-    $("#list").innerHTML=`<div class="none"><p><b>“${esc(q)}” isn't in dm+d.</b> Ask Streamline to stock it and set a price.</p><button class="add" id="req">Request stock</button></div>`;
-    $("#req").onclick=()=>show("Stock request (would POST to Streamline)",{type:"stock_request",query:q,requested_at:new Date().toLocaleString("en-GB")});
-    return;
-  }
+  if(!hits.length){$("#list").innerHTML=`<div class="none"><p><b>No results for “${esc(q)}” in dm+d.</b></p></div>`;return}
   $("#list").innerHTML=hits.slice(0,50).map(r=>`<div class="res">
     <div><b>${esc(r[2])}</b><div class="sub">${esc(D.suppliers[r[3]])} · ${esc(r[4])}</div>
      <div class="tags">${r[5]?`<span class="tag ${r[5]==="POM"?"w":""}">${esc(r[5])}</span>`:""}${r[9]?`<span class="tag w">${esc(r[9])}</span>`:""}${r[8]?`<span class="tag">GTIN ${esc(r[8])}</span>`:'<span class="tag w">No barcode</span>'}<span class="tag">dm+d ${esc(r[0])}</span></div></div>
-    <div class="price"><strong>${gbp(sell(r))}</strong>${r[6]!=null?"NHS list "+gbp(r[6]):r[7]!=null?"Tariff "+gbp(r[7]):"No price in dm+d"}<br><button class="add" data-id="${esc(r[0])}">Add</button></div></div>`).join("")+(hits.length>50?'<p class="sub">Showing first 50. Add a word to narrow down.</p>':"");
-}
-
-function add(id){
-  const r=D.rows.find(x=>x[0]===id);if(!r)return;
-  const ex=cart.find(c=>c.r[0]===id);
-  if(ex)ex.qty++;else cart.push({r,qty:1,dose:"",price:sell(r)});
-  drawCart();
-}
-function drawCart(){
-  $("#cart").innerHTML=cart.length?cart.map((c,i)=>`<div class="line">
-    <div class="top"><b>${esc(c.r[2])}</b><button class="ghost" data-del="${i}" aria-label="Remove">✕</button></div>
-    <div class="row2"><div><label for="q${i}">Qty</label><input id="q${i}" type="number" min="1" value="${c.qty}" data-k="qty" data-i="${i}"></div>
-    <div><label for="p${i}">Unit price £${c.r[6]==null&&c.r[7]==null?" (set manually)":""}</label><input id="p${i}" type="number" min="0" step="0.01" value="${c.price==null?"":(c.price/100).toFixed(2)}" data-k="price" data-i="${i}"></div></div>
-    <div><label for="d${i}">Dose instructions</label><textarea id="d${i}" rows="2" data-k="dose" data-i="${i}" placeholder="e.g. Inject 2.5mg once weekly">${esc(c.dose)}</textarea></div></div>`).join(""):'<p class="empty">Nothing added yet.</p>';
-  total();
-}
-function total(){
-  const sub=cart.reduce((s,c)=>s+(c.price||0)*c.qty,0),ship=cart.length?SHIP[+$("#ship").value.split("|")[0]]:0;
-  $("#tot").textContent=gbp(sub+ship);return{sub,ship};
-}
-function show(title,obj){$("#out").innerHTML=`<p class="sub" style="margin-top:14px"><b>${esc(title)}</b></p><pre>${esc(JSON.stringify(obj,null,2))}</pre>`}
-function order(mode){
-  if(!cart.length){show("Add at least one item first",{});return}
-  const{sub,ship}=total();
-  show(`Order payload (test only, nothing sent): ${mode}`,{payment:mode,items:cart.map(c=>({dmd_ampp_id:c.r[0],description:c.r[2],gtin:c.r[8]||null,legal_category:c.r[5],qty:c.qty,unit_price_gbp:(c.price||0)/100,dose_instructions:c.dose})),delivery:$("#ship").value.split("|")[1],subtotal_gbp:sub/100,delivery_gbp:ship/100,total_gbp:(sub+ship)/100});
+    <div class="price"><strong>${gbp(base(r))}</strong>${r[6]!=null?"NHS list price":r[7]!=null?"Drug Tariff price":"No price in dm+d"}</div></div>`).join("")+(hits.length>50?'<p class="sub">Showing first 50. Add a word to narrow down.</p>':"");
 }
 
 $("#chips").innerHTML=PRESETS.map(p=>`<button class="chip" data-p="${p}">${p}</button>`).join("");
 $("#chips").onclick=e=>{const p=e.target.dataset.p;if(p){$("#q").value=p;search()}};
 let t;$("#q").oninput=()=>{clearTimeout(t);t=setTimeout(search,120)};
-$("#priced").onchange=search;$("#mk").oninput=search;$("#ship").onchange=total;
-$("#list").onclick=e=>{const id=e.target.dataset.id;if(id)add(id)};
-$("#cart").onclick=e=>{const i=e.target.dataset.del;if(i!=null){cart.splice(+i,1);drawCart()}};
-$("#cart").oninput=e=>{const{k,i}=e.target.dataset;if(!k)return;const c=cart[+i];
-  if(k==="qty")c.qty=Math.max(1,+e.target.value||1);else if(k==="price")c.price=e.target.value===""?null:Math.round(+e.target.value*100);else c.dose=e.target.value;total()};
-$("#pay").onclick=()=>order("payment_link_to_patient");$("#acct").onclick=()=>order("clinic_account");
+$("#priced").onchange=search;
 
-load().then(()=>{$("#q").value="botox";search();add(D.rows.find(r=>/botox/i.test(r[2]))?.[0])});
+load().then(()=>{$("#q").value="botox";search()});
 }
 </script>
