@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <title>Streamline drug search</title>
-<meta name="claude:search" content="A test search box for the NHS dm+d medicines list. Type a drug, brand, generic name or barcode and matching packs appear as you type, each showing supplier, legal category, NHS list or Drug Tariff price, barcode and dm+d ID. Similar to a drug formulary lookup.">
+<meta name="claude:search" content="A test search box for the NHS dm+d medicines list. Type a drug, brand, generic name or barcode and matching packs appear as you type, each showing supplier, legal category, NHS list price and Drug Tariff price, barcode and dm+d ID. Similar to a drug formulary lookup.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +33,9 @@ header p{margin:8px 0 0;max-width:62ch}
 .tag{font-size:12px;border-radius:4px;padding:2px 6px;background:var(--mist);color:var(--goink)}
 .tag.w{background:var(--warnbg);color:var(--warn)}
 .price{text-align:right;font-size:14px;color:var(--mute);white-space:nowrap}
-.price strong{display:block;font:700 22px "Space Grotesk",sans-serif;color:var(--ink)}
+.price strong{display:block;font:700 20px "Space Grotesk",sans-serif;color:var(--ink)}
+.price .pr+.pr{margin-top:8px}
+.price .pr.na strong{color:var(--mute);font-weight:500}
 .none{background:var(--warnbg);border-radius:10px;padding:18px;margin-top:8px}
 .none p{margin:0}
 .empty{color:var(--mute);font-size:14px}
@@ -58,7 +60,7 @@ header p{margin:8px 0 0;max-width:62ch}
    </div>
    <div id="meta"></div>
    <div id="list"></div>
-   <p class="note">Prices are dm+d NHS indicative list price, or Drug Tariff price where there is no list price. Neither is a wholesaler trade price: real buy prices come from AAH, Alliance or eCAS at order time. Fillers and skin boosters are medical devices, so they aren't in dm+d.</p>
+   <p class="note">Each pack shows two prices from dm+d: the NHS indicative list price (per branded pack, set by the supplier) and the Drug Tariff price (what the NHS reimburses for the generic pack). A dash means dm+d has no price; £0 list prices are shown as a dash. Neither is a wholesaler trade price: real buy prices come from AAH, Alliance or eCAS at order time. Fillers and skin boosters are medical devices, so they aren't in dm+d.</p>
   </main>
 
  </div>
@@ -70,8 +72,10 @@ const PRESETS=["botox","azzalure","mounjaro","wegovy","hyalase","lidocaine","pro
 let D={rows:[],suppliers:[]},idx=[];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const gbp=p=>p==null?"—":"£"+(p/100).toFixed(2);
-const base=r=>r[6]??r[7];
+const has=p=>p!=null&&p>0;
+const gbp=p=>has(p)?"£"+(p/100).toFixed(2):"—";
+const base=r=>has(r[6])?r[6]:has(r[7])?r[7]:null;
+const pr=(p,label)=>`<div class="pr${has(p)?"":" na"}"><strong>${gbp(p)}</strong>${label}</div>`;
 
 async function load(){
   for(const u of["data/dmd-index.json","data/sample.json"]){
@@ -100,7 +104,7 @@ function search(){
   $("#list").innerHTML=hits.slice(0,50).map(r=>`<div class="res">
     <div><b>${esc(r[2])}</b><div class="sub">${esc(D.suppliers[r[3]])} · ${esc(r[4])}</div>
      <div class="tags">${r[5]?`<span class="tag ${r[5]==="POM"?"w":""}">${esc(r[5])}</span>`:""}${r[9]?`<span class="tag w">${esc(r[9])}</span>`:""}${r[8]?`<span class="tag">GTIN ${esc(r[8])}</span>`:'<span class="tag w">No barcode</span>'}<span class="tag">dm+d ${esc(r[0])}</span></div></div>
-    <div class="price"><strong>${gbp(base(r))}</strong>${r[6]!=null?"NHS list price":r[7]!=null?"Drug Tariff price":"No price in dm+d"}</div></div>`).join("")+(hits.length>50?'<p class="sub">Showing first 50. Add a word to narrow down.</p>':"");
+    <div class="price">${pr(r[6],"NHS list price")}${pr(r[7],has(r[7])?"Drug Tariff price":"Not in Drug Tariff")}</div></div>`).join("")+(hits.length>50?'<p class="sub">Showing first 50. Add a word to narrow down.</p>':"");
 }
 
 $("#chips").innerHTML=PRESETS.map(p=>`<button class="chip" data-p="${p}">${p}</button>`).join("");
