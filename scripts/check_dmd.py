@@ -30,7 +30,7 @@ def get(url):
         with urllib.request.urlopen(req, timeout=300) as r:
             return r.read()
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", "replace")[:500].replace(KEY, "***") if KEY else ""
+        body = e.read().decode("utf-8", "replace")[:500].replace(KEY, "***").replace("\n", " ") if KEY else ""
         print(f"::error::TRUD returned HTTP {e.code} for item {ITEM}: {body}")
         raise
 
