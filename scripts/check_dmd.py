@@ -3,7 +3,7 @@
 Usage: TRUD_API_KEY=... python scripts/check_dmd.py
 Writes results/coverage.csv and results/summary.md.
 """
-import csv, glob, io, json, os, re, sys, urllib.request, zipfile
+import csv, glob, io, json, os, re, sys, urllib.error, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
@@ -26,8 +26,13 @@ PRODUCTS = {
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "dmd-coverage-test"})
-    with urllib.request.urlopen(req, timeout=300) as r:
-        return r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")[:500].replace(KEY, "***") if KEY else ""
+        print(f"::error::TRUD returned HTTP {e.code} for item {ITEM}: {body}")
+        raise
 
 
 def download():
