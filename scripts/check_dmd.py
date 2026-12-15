@@ -56,7 +56,9 @@ def unzip(fobj, dest):
 
 
 def find(prefix):
-    hits = sorted(glob.glob(os.path.join(WORK, f"{prefix}*.xml")))
+    # f_amp must not match f_ampp (nor f_vmp match f_vmpp): require a digit straight after the prefix
+    hits = sorted(h for h in glob.glob(os.path.join(WORK, f"{prefix}*.xml"))
+                  if re.match(re.escape(prefix) + r"\d", os.path.basename(h)))
     return hits[-1] if hits else None
 
 
@@ -170,6 +172,66 @@ def main():
                      f"{sum(1 for r in sub if r['gtin'])} |")
     open(os.path.join(OUT, "summary.md"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
+    write_index(rel, amps, ampps, price, dt, gtins, suppliers)
+
+
+def lookups():
+    """All f_lookup tables as {TABLE: {CD: DESC}}."""
+    out = {}
+    lk = find("f_lookup")
+    if not lk:
+        return out
+    for table in ET.parse(lk).getroot():
+        out[table.tag] = {i.findtext("CD"): i.findtext("DESC") for i in table}
+    return out
+
+
+def write_index(rel, amps, ampps, price, dt, gtins, suppliers):
+    """Compact search index for the test UI (docs/index.html): one row per live pack."""
+    lk = lookups()
+    legal = lk.get("LEGAL_CATEGORY", {})
+    cd_cat = lk.get("CONTROL_DRUG_CATEGORY", {})
+    vmps, cds = {}, {}
+    vf = find("f_vmp")
+    if vf:
+        for sec, r in sections(vf):
+            if sec == "VMPS":
+                vmps[r["VPID"]] = r.get("NM", "")
+            elif sec == "CONTROL_DRUG_INFO":
+                cds[r["VPID"]] = cd_cat.get(r.get("CATCD"), "")
+    sup_list, sup_ix = [], {}
+    rows = []
+    for appid, p in ampps.items():
+        if p.get("INVALID") == "1" or p.get("DISCCD"):
+            continue
+        a = amps.get(p.get("APID"))
+        if not a or a.get("INVALID") == "1":
+            continue
+        s = suppliers.get(a.get("SUPPCD"), a.get("SUPPCD") or "")
+        if s not in sup_ix:
+            sup_ix[s] = len(sup_list)
+            sup_list.append(s)
+        cd = cds.get(a.get("VPID"), "")
+        rows.append([
+            appid,
+            a.get("NM", ""),
+            p.get("NM", ""),
+            sup_ix[s],
+            vmps.get(a.get("VPID"), ""),
+            legal.get(p.get("LEGAL_CATCD"), ""),
+            int(price[appid]) if price.get(appid, "").isdigit() else None,
+            int(dt[p["VPPID"]]) if dt.get(p.get("VPPID"), "").isdigit() else None,
+            (gtins.get(appid) or [""])[0],
+            "" if (not cd or cd.lower().startswith("no ")) else cd,
+        ])
+    rows.sort(key=lambda r: r[1].lower())
+    os.makedirs("docs/data", exist_ok=True)
+    with open("docs/data/dmd-index.json", "w") as f:
+        json.dump({"release": rel.get("name"), "releaseDate": rel.get("releaseDate"),
+                   "fields": ["ampp_id", "product", "pack", "supplier", "generic", "legal_category",
+                              "nhs_list_price_p", "drug_tariff_price_p", "gtin", "controlled_drug"],
+                   "suppliers": sup_list, "rows": rows}, f, separators=(",", ":"), ensure_ascii=False)
+    print(f"Search index: {len(rows):,} packs -> docs/data/dmd-index.json")
 
 
 if __name__ == "__main__":
