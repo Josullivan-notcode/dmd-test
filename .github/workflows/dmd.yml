@@ -1,0 +1,30 @@
+name: dm+d coverage test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/**", "RUN"]
+  schedule:
+    - cron: "0 7 * * 4"  # weekly, after the Monday dm+d release
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull dm+d and check coverage
+        env:
+          TRUD_API_KEY: ${{ secrets.TRUD_API_KEY }}
+        run: python scripts/check_dmd.py
+      - name: Save results
+        run: |
+          [ -f results/summary.md ] || exit 0
+          cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add results
+          git diff --cached --quiet || (git commit -m "Update dm+d coverage results" && git push)
