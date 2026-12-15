@@ -224,8 +224,8 @@ def write_index(rel, amps, ampps, price, dt, gtins, suppliers):
             sup_ix[s],
             vmps.get(a.get("VPID"), ""),
             legal.get(p.get("LEGAL_CATCD"), ""),
-            int(price[appid]) if price.get(appid, "").isdigit() else None,
-            int(dt[p["VPPID"]]) if dt.get(p.get("VPPID"), "").isdigit() else None,
+            int(price[appid]) if (price.get(appid) or "").isdigit() else None,
+            int(dt[p["VPPID"]]) if (dt.get(p.get("VPPID")) or "").isdigit() else None,
             (gtins.get(appid) or [""])[0],
             "" if (not cd or cd.lower().startswith("no ")) else cd,
         ])
