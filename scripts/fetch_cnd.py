@@ -81,6 +81,14 @@ def main():
             break
         page = int(nxt)
 
+    dump = [x.strip() for x in os.environ.get("CND_DUMP_PIPS", "").split(",") if x.strip()]
+    if dump:  # print the raw API records for these PIP codes and stop, without touching the index
+        for p in products:
+            if p.get("pipcode") in dump:
+                print(f"----- raw C+D record, PIP {p.get('pipcode')} -----")
+                print(json.dumps(p, indent=2))
+        return
+
     makers, rows = [], []
     mi = {}
     for p in products:

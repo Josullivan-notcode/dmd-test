@@ -1,6 +1,10 @@
 name: C+D Data index
 on:
   workflow_dispatch:
+    inputs:
+      dump_pips:
+        description: "Comma-separated PIP codes: print their raw API records instead of updating the index"
+        required: false
   push:
     branches: [main]
     paths: ["scripts/fetch_cnd.py", ".github/workflows/cnd.yml"]
@@ -21,8 +25,10 @@ jobs:
         env:
           CND_APP_KEY: ${{ secrets.CND_APP_KEY }}
           CND_APP_SECRET: ${{ secrets.CND_APP_SECRET }}
+          CND_DUMP_PIPS: ${{ inputs.dump_pips }}
         run: python scripts/fetch_cnd.py
       - name: Save index and redeploy
+        if: ${{ !inputs.dump_pips }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
