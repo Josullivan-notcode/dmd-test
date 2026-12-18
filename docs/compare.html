@@ -60,7 +60,7 @@ nav.pages a[aria-current]{background:#04140c;color:#d9ffe9}
 .json pre{margin:0;max-height:420px;overflow:auto;background:var(--mist);color:var(--ink);border-radius:8px;padding:12px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
 @media (max-width:760px){.json{grid-template-columns:1fr}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 
 <header class="band">
@@ -92,7 +92,7 @@ nav.pages a[aria-current]{background:#04140c;color:#d9ffe9}
 {
 const PRESETS=["botox","azzalure","mounjaro","wegovy","hyalase","lidocaine","profhilo"];
 const VIEWS=[["all","All"],["both","In both"],["dmd","dm+d only"],["cnd","C+D only"]];
-let D={rows:[],suppliers:[]},C={rows:[],manufacturers:[]},di=[],ci=[],dA=new Map,dG=new Map,cA=new Map,cG=new Map,view="all",got={d:0,c:0};
+let browse=false,BOTH=[],D={rows:[],suppliers:[]},C={rows:[],manufacturers:[]},di=[],ci=[],dA=new Map,dG=new Map,cA=new Map,cG=new Map,view="all",got={d:0,c:0};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const has=p=>p!=null&&p>0;
@@ -115,6 +115,9 @@ async function load(){
   ci=C.rows.map(r=>[r[1],C.manufacturers[r[2]],r[3],r[0],r[10],r[8]].join(" ").toLowerCase());
   D.rows.forEach((r,i)=>{if(r[0])dA.set(r[0],i);if(r[8]&&!dG.has(r[8]))dG.set(r[8],i)});
   C.rows.forEach((r,i)=>{if(r[8]&&!cA.has(r[8]))cA.set(r[8],i);if(r[10]&&!cG.has(r[10]))cG.set(r[10],i)});
+  BOTH=[];C.rows.forEach((r,j)=>{let i=r[8]?dA.get(r[8]):undefined;if(i==null&&r[10])i=dG.get(r[10]);if(i!=null)BOTH.push([i,j])});
+  BOTH.sort((a,b)=>C.rows[a[1]][1].localeCompare(C.rows[b[1]][1]));
+  chips();
   const parts=[D.rows.length?`dm+d ${D.release} · ${D.rows.length.toLocaleString()} packs`:"dm+d not loaded",
     C.rows.length?`C+D Data ${C.fetched} · ${C.rows.length.toLocaleString()} products`:"C+D Data not loaded yet"];
   $("#src").textContent=parts.join("  |  ");
@@ -150,8 +153,13 @@ function cCard(r,d){
     <div class="price">${pr(r[5],"Trade price per pack",diff+(r[13]>1?`<div class="diff">${gbp(r[14])} per outer of ${r[13]}</div>`:""))}${pr(r[6],"Retail price")}</div></div>`;
 }
 
+function render([i,j]){const d=i!=null?D.rows[i]:null;return `<div class="pair" data-d="${i??""}" data-c="${j??""}">${dCard(d)}${cCard(j!=null?C.rows[j]:null,d)}<button class="jbtn" aria-expanded="false">Show JSON</button></div>`}
+
 function search(){
   const q=$("#q").value.trim().toLowerCase(),toks=q.split(/\s+/).filter(Boolean);
+  if(!toks.length&&browse){
+    $("#meta").textContent=`All ${BOTH.length} products found in both dm+d and C+D Data, A to Z`;
+    $("#list").innerHTML=BOTH.map(render).join("")||'<div class="none"><p><b>No products are in both yet.</b></p></div>';return}
   if(!toks.length){$("#meta").textContent="";$("#list").innerHTML='<p class="empty">Type at least one word. All words must match.</p>';return}
   const m=idx=>{const h=[];for(let i=0;i<idx.length&&h.length<300;i++)if(toks.every(t=>idx[i].includes(t)))h.push(i);return h};
   const dh=m(di),ch=m(ci),pairs=[],usedC=new Set,usedD=new Set;
@@ -161,16 +169,19 @@ function search(){
   const shown=pairs.filter(([i,j])=>view==="all"||(view==="both"?i!=null&&j!=null:view==="dmd"?j==null:i==null));
   $("#meta").textContent=pairs.length?`${pairs.length} packs · ${n.both} in both · ${n.dmd} dm+d only · ${n.cnd} C+D only`:"";
   if(!shown.length){$("#list").innerHTML=`<div class="none"><p><b>No ${view==="all"?"":"matching "}results for “${esc(q)}”.</b></p></div>`;return}
-  $("#list").innerHTML=shown.slice(0,60).map(([i,j])=>{const d=i!=null?D.rows[i]:null;return `<div class="pair" data-d="${i??""}" data-c="${j??""}">${dCard(d)}${cCard(j!=null?C.rows[j]:null,d)}<button class="jbtn" aria-expanded="false">Show JSON</button></div>`}).join("")
+  $("#list").innerHTML=shown.slice(0,60).map(render).join("")
     +(shown.length>60?'<p class="sub">Showing first 60. Add a word to narrow down.</p>':"");
 }
 
-$("#chips").innerHTML=PRESETS.map(p=>`<button class="chip" data-p="${p}">${p}</button>`).join("");
-$("#chips").onclick=e=>{const p=e.target.dataset.p;if(p){$("#q").value=p;search()}};
+const chips=()=>$("#chips").innerHTML=`<button class="chip" data-p="*" aria-pressed="${browse}">All in both${BOTH.length?` (${BOTH.length})`:""}</button>`+PRESETS.map(p=>`<button class="chip" data-p="${p}">${p}</button>`).join("");
+chips();
+$("#chips").onclick=e=>{const p=e.target.dataset.p;if(!p)return;
+  if(p==="*"){browse=true;$("#q").value="";view="both";seg()}else{browse=false;$("#q").value=p}
+  chips();search()};
 const seg=()=>$("#seg").innerHTML=VIEWS.map(([k,l])=>`<button class="chip" data-v="${k}" aria-pressed="${k===view}">${l}</button>`).join("");
-seg();$("#seg").onclick=e=>{const v=e.target.dataset.v;if(v){view=v;seg();search()}};
+seg();$("#seg").onclick=e=>{const v=e.target.dataset.v;if(v){view=v;if(browse&&v!=="both"){browse=false;chips()}seg();search()}};
 $("#list").onclick=e=>{const b=e.target.closest(".jbtn");if(b)toggleJSON(b)};
-let t;$("#q").oninput=()=>{clearTimeout(t);t=setTimeout(search,150)};
+let t;$("#q").oninput=()=>{if(browse){browse=false;chips()}clearTimeout(t);t=setTimeout(search,150)};
 
 load().then(()=>{$("#q").value="botox";search()});
 }
