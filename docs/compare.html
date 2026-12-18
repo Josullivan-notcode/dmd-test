@@ -53,6 +53,12 @@ nav.pages a[aria-current]{background:#04140c;color:#d9ffe9}
 .diff.up{color:var(--warn)}.diff.down{color:var(--goink)}
 .lbl{display:none;font:500 12px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;grid-column:1/-1}
 @media (max-width:760px){.cols{display:none}.pair{grid-template-columns:1fr}.lbl{display:block}}
+.jbtn{grid-column:1/-1;justify-self:start;font:13px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;cursor:pointer}
+.jbtn:hover{border-color:var(--go)}
+.json{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.json h3{font:500 12px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.json pre{margin:0;max-height:420px;overflow:auto;background:var(--mist);color:var(--ink);border-radius:8px;padding:12px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+@media (max-width:760px){.json{grid-template-columns:1fr}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
@@ -114,6 +120,21 @@ async function load(){
   $("#src").textContent=parts.join("  |  ");
 }
 
+let RAW=null;
+const loadRaw=()=>RAW??=fetch("data/cnd-raw.json").then(r=>r.ok?r.json():{}).catch(()=>({}));
+const dRecord=r=>{const o=Object.fromEntries(D.fields.map((f,i)=>[f,r[i]]));o.supplier=D.suppliers[r[3]];return o};
+const pretty=o=>esc(JSON.stringify(o,null,2));
+async function toggleJSON(btn){
+  const pair=btn.closest(".pair"),open=pair.querySelector(".json");
+  if(open){open.remove();btn.textContent="Show JSON";btn.setAttribute("aria-expanded","false");return}
+  btn.textContent="Loading…";
+  const i=pair.dataset.d,j=pair.dataset.c,raw=j!==""?(await loadRaw())[C.rows[+j][0]]:null;
+  const left=i!==""?`<pre>${pretty(dRecord(D.rows[+i]))}</pre>`:'<p class="sub">Not in dm+d</p>';
+  const right=j!==""?(raw?`<pre>${pretty(raw)}</pre>`:'<p class="sub">Raw C+D record not available yet (refreshes with the next daily C+D run).</p>'):'<p class="sub">Not in C+D Data</p>';
+  pair.insertAdjacentHTML("beforeend",`<div class="json"><div><h3>NHS dm+d record (as stored for this site, from the TRUD XML release)</h3>${left}</div><div><h3>C+D Data API record (raw /subscriber/fullExtract response)</h3>${right}</div></div>`);
+  btn.textContent="Hide JSON";btn.setAttribute("aria-expanded","true");
+}
+
 function dCard(r){
   if(!r)return '<div class="card miss"><span class="lbl">NHS dm+d</span>Not in dm+d</div>';
   return `<div class="card"><span class="lbl">NHS dm+d</span><div><b>${esc(r[2])}</b><div class="sub">${esc(D.suppliers[r[3]])}</div>
@@ -140,7 +161,7 @@ function search(){
   const shown=pairs.filter(([i,j])=>view==="all"||(view==="both"?i!=null&&j!=null:view==="dmd"?j==null:i==null));
   $("#meta").textContent=pairs.length?`${pairs.length} packs · ${n.both} in both · ${n.dmd} dm+d only · ${n.cnd} C+D only`:"";
   if(!shown.length){$("#list").innerHTML=`<div class="none"><p><b>No ${view==="all"?"":"matching "}results for “${esc(q)}”.</b></p></div>`;return}
-  $("#list").innerHTML=shown.slice(0,60).map(([i,j])=>{const d=i!=null?D.rows[i]:null;return `<div class="pair">${dCard(d)}${cCard(j!=null?C.rows[j]:null,d)}</div>`}).join("")
+  $("#list").innerHTML=shown.slice(0,60).map(([i,j])=>{const d=i!=null?D.rows[i]:null;return `<div class="pair" data-d="${i??""}" data-c="${j??""}">${dCard(d)}${cCard(j!=null?C.rows[j]:null,d)}<button class="jbtn" aria-expanded="false">Show JSON</button></div>`}).join("")
     +(shown.length>60?'<p class="sub">Showing first 60. Add a word to narrow down.</p>':"");
 }
 
@@ -148,6 +169,7 @@ $("#chips").innerHTML=PRESETS.map(p=>`<button class="chip" data-p="${p}">${p}</b
 $("#chips").onclick=e=>{const p=e.target.dataset.p;if(p){$("#q").value=p;search()}};
 const seg=()=>$("#seg").innerHTML=VIEWS.map(([k,l])=>`<button class="chip" data-v="${k}" aria-pressed="${k===view}">${l}</button>`).join("");
 seg();$("#seg").onclick=e=>{const v=e.target.dataset.v;if(v){view=v;seg();search()}};
+$("#list").onclick=e=>{const b=e.target.closest(".jbtn");if(b)toggleJSON(b)};
 let t;$("#q").oninput=()=>{clearTimeout(t);t=setTimeout(search,150)};
 
 load().then(()=>{$("#q").value="botox";search()});

@@ -14,6 +14,7 @@ BASE = "https://api.cddata.co.uk/api/v1"
 KEY = os.environ.get("CND_APP_KEY", "").strip()
 SECRET = os.environ.get("CND_APP_SECRET", "").strip()
 OUT = "docs/data/cnd-index.json"
+RAW = "docs/data/cnd-raw.json"  # full API record per PIP code, for the JSON view on compare.html
 FIELDS = ["pip", "description", "manufacturer", "pack", "legal_code", "trade_price_p", "retail_price_p",
           "gross_trade_price_p", "ampp_id", "vmpp_id", "gtin", "drug_tariff_price_p", "fridge", "products_per_outer",
           "trade_price_outer_p"]
@@ -129,6 +130,13 @@ def main():
                    "fetched": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
                    "dmdRelease": dmdv.get("release"),
                    "fields": FIELDS, "manufacturers": makers, "rows": rows}, f, separators=(",", ":"))
+    raw = {}
+    for p in products:
+        if p.get("pipcode"):
+            raw[p["pipcode"]] = {k: v for k, v in p.items() if k != "imageurl"}  # image links expire after 330 min
+    with open(RAW, "w") as f:
+        json.dump(raw, f, separators=(",", ":"))
+    print(f"Wrote {RAW}: {os.path.getsize(RAW) / 1e6:.1f} MB")
     print(f"Wrote {OUT}: {len(rows)} products, {sum(1 for r in rows if r[8])} with a dm+d pack ID")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
