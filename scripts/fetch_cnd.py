@@ -15,7 +15,9 @@ KEY = os.environ.get("CND_APP_KEY", "").strip()
 SECRET = os.environ.get("CND_APP_SECRET", "").strip()
 OUT = "docs/data/cnd-index.json"
 FIELDS = ["pip", "description", "manufacturer", "pack", "legal_code", "trade_price_p", "retail_price_p",
-          "gross_trade_price_p", "ampp_id", "vmpp_id", "gtin", "drug_tariff_price_p", "fridge"]
+          "gross_trade_price_p", "ampp_id", "vmpp_id", "gtin", "drug_tariff_price_p", "fridge", "products_per_outer",
+          "trade_price_outer_p"]
+# trade_price_p is per pack: C+D quotes trade per outer case, so it is divided by products_per_outer.
 
 
 def redact(s):
@@ -89,20 +91,27 @@ def main():
             makers.append(name)
         labels, price, dmd, legal, gtin = g("labels"), g("price"), g("dmd"), g("legal"), g("gtin")
         pack = " ".join(x for x in (p.get("size"), p.get("quantity")) if x)
+        try:
+            per_outer = max(int(float(price.get("productsperouter") or 1)), 1)
+        except (TypeError, ValueError):
+            per_outer = 1
+        div = lambda v: round(v / per_outer) if v is not None else None
         rows.append([
             p.get("pipcode") or "",
             labels.get("fulldescription") or labels.get("description") or "",
             mi[name],
             pack,
             legal.get("legalcode") or "",
-            pence(price.get("trade")),
+            div(pence(price.get("trade"))),
             pence(price.get("retail")),
-            pence(price.get("grosstrade")),
+            div(pence(price.get("grosstrade"))),
             dmd.get("ampp") or "",
             dmd.get("vmpp") or "",
             gtin.get("gtin13") or gtin.get("gtin14") or "",
             pence((dmd.get("drugtariff") or {}).get("price")),
             1 if legal.get("fridgeline") else 0,
+            per_outer,
+            pence(price.get("trade")),
         ])
 
     dmdv = meta.get("dmdversion") or {}

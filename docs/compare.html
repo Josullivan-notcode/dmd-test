@@ -77,7 +77,7 @@ nav.pages a[aria-current]{background:#04140c;color:#d9ffe9}
    <div id="meta"></div>
    <div class="cols"><div>NHS dm+d</div><div>C+D Data</div></div>
    <div id="list"></div>
-   <p class="note">dm+d prices: NHS indicative list price and Drug Tariff reimbursement price. C+D Data prices: trade price (ex VAT) and retail price. The percentage under the C+D trade price compares it with the dm+d NHS list price. Packs are paired by dm+d pack ID (AMPP), then by GTIN barcode. Fillers and skin boosters are medical devices, so they only appear in C+D Data.</p>
+   <p class="note">dm+d prices: NHS indicative list price and Drug Tariff reimbursement price. C+D Data prices: trade price per pack (ex VAT; C+D quotes trade per outer case, which is shown underneath) and retail price. The percentage under the C+D trade price compares it with the dm+d NHS list price. Packs are paired by dm+d pack ID (AMPP), then by GTIN barcode. Fillers and skin boosters are medical devices, so they only appear in C+D Data.</p>
   </main>
  </div>
 </div>
@@ -126,7 +126,7 @@ function cCard(r,d){
   if(d&&has(d[6])&&has(r[5])){const pc=Math.round((r[5]-d[6])/d[6]*100);diff=`<div class="diff ${pc>0?"up":"down"}">${pc===0?"same as":pc>0?"+"+pc+"% vs":pc+"% vs"} NHS list</div>`}
   return `<div class="card"><span class="lbl">C+D Data</span><div><b>${esc(r[1])}</b><div class="sub">${esc(C.manufacturers[r[2]])}${r[3]?" · "+esc(r[3]):""}</div>
     <div class="tags">${tag(r[4],r[4]==="POM")}${r[12]?tag("Fridge",1):""}${tag(r[0]&&"PIP "+r[0])}${r[10]?tag("GTIN "+r[10]):tag("No barcode",1)}${r[8]?tag("dm+d "+r[8]):tag("No dm+d ID",1)}</div></div>
-    <div class="price">${pr(r[5],"Trade price",diff)}${pr(r[6],"Retail price")}</div></div>`;
+    <div class="price">${pr(r[5],"Trade price per pack",diff+(r[13]>1?`<div class="diff">${gbp(r[14])} per outer of ${r[13]}</div>`:""))}${pr(r[6],"Retail price")}</div></div>`;
 }
 
 function search(){
