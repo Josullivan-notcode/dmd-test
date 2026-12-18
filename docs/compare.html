@@ -1,0 +1,155 @@
+<meta charset="utf-8">
+<title>dm+d vs C+D Data compare</title>
+<meta name="claude:search" content="Side-by-side comparison of NHS dm+d and C+D Data pharmacy product data. Search a drug, brand or barcode and each pack shows its dm+d record (NHS list and Drug Tariff price) next to its C+D Data record (trade and retail price, PIP code), matched by dm+d pack ID or barcode.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--mute:light-dark(#5b5f66,#9db3a6);--line:light-dark(#e3e6e9,#1f3529);--card:light-dark(#fff,#0c1d14);--mist:light-dark(#eafaf2,#0f2a1c);--go:#00a862;--goink:light-dark(#00704a,#4fe0a0);--warn:light-dark(#9a4a00,#ffb366);--warnbg:light-dark(#fff3e6,#2a1c0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,46px);font-weight:700}
+h2{font-size:20px;font-weight:500}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--go);color:#04140c;padding-block:28px 22px}
+header p{margin:8px 0 0;max-width:62ch}
+.src{display:inline-block;margin-top:12px;font-size:13px;background:#04140c;color:#d9ffe9;border-radius:99px;padding:4px 12px}
+.wrap{max-width:1180px;margin:0 auto;padding-block:24px 48px}
+.search{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding-block:8px 12px;z-index:2}
+#q{width:100%;font:17px Inter,sans-serif;padding:14px 16px;border:2px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink)}
+#q:focus{outline:3px solid var(--go);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:14px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 12px;min-height:36px;cursor:pointer}
+.chip:hover{border-color:var(--go)}
+#meta{font-size:14px;color:var(--mute);margin:6px 0 10px}
+.res{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px}
+.res b{font-weight:600}
+.sub{font-size:14px;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12px;border-radius:4px;padding:2px 6px;background:var(--mist);color:var(--goink)}
+.tag.w{background:var(--warnbg);color:var(--warn)}
+.price{text-align:right;font-size:14px;color:var(--mute);white-space:nowrap}
+.price strong{display:block;font:700 20px "Space Grotesk",sans-serif;color:var(--ink)}
+.price .pr+.pr{margin-top:8px}
+.price .pr.na strong{color:var(--mute);font-weight:500}
+.none{background:var(--warnbg);border-radius:10px;padding:18px;margin-top:8px}
+.none p{margin:0}
+.empty{color:var(--mute);font-size:14px}
+.note{font-size:13px;color:var(--mute);margin-top:24px}
+nav.pages{display:flex;gap:6px;margin-top:14px;font-size:14px}
+nav.pages a{color:#04140c;border:1px solid #04140c55;border-radius:99px;padding:4px 12px;text-decoration:none}
+nav.pages a[aria-current]{background:#04140c;color:#d9ffe9}
+.cols,.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols{font:500 13px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;padding:4px 0}
+.pair{border-top:1px solid var(--line);padding:14px 0}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-content:start}
+.card b{font-weight:600}
+.card.miss{grid-template-columns:1fr;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px;align-self:start}
+.diff{font-size:12px;margin-top:4px}
+.diff.up{color:var(--warn)}.diff.down{color:var(--goink)}
+.lbl{display:none;font:500 12px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;grid-column:1/-1}
+@media (max-width:760px){.cols{display:none}.pair{grid-template-columns:1fr}.lbl{display:block}}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+
+<header class="band">
+  <h1>dm+d vs C+D Data</h1>
+  <p>Search once and see each pack's NHS dm+d record next to its C+D Data record, matched by dm+d pack ID or barcode.</p>
+  <span class="src" id="src">Loading…</span>
+  <nav class="pages"><a href="./">dm+d search</a><a href="compare.html" aria-current="page">Compare with C+D</a></nav>
+</header>
+
+<div class="band">
+ <div class="wrap">
+  <main>
+   <div class="search">
+    <input id="q" type="search" placeholder="Search drug, brand, generic, barcode or PIP code, e.g. botox, mounjaro…" autocomplete="off" autofocus>
+    <div class="opts">
+     <div class="chips" id="chips"></div>
+     <div class="seg" id="seg"></div>
+    </div>
+   </div>
+   <div id="meta"></div>
+   <div class="cols"><div>NHS dm+d</div><div>C+D Data</div></div>
+   <div id="list"></div>
+   <p class="note">dm+d prices: NHS indicative list price and Drug Tariff reimbursement price. C+D Data prices: trade price (ex VAT) and retail price. The percentage under the C+D trade price compares it with the dm+d NHS list price. Packs are paired by dm+d pack ID (AMPP), then by GTIN barcode. Fillers and skin boosters are medical devices, so they only appear in C+D Data.</p>
+  </main>
+ </div>
+</div>
+
+<script>
+{
+const PRESETS=["botox","azzalure","mounjaro","wegovy","hyalase","lidocaine","profhilo"];
+const VIEWS=[["all","All"],["both","In both"],["dmd","dm+d only"],["cnd","C+D only"]];
+let D={rows:[],suppliers:[]},C={rows:[],manufacturers:[]},di=[],ci=[],dA=new Map,dG=new Map,cA=new Map,cG=new Map,view="all",got={d:0,c:0};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const has=p=>p!=null&&p>0;
+const gbp=p=>has(p)?"£"+(p/100).toFixed(2):"—";
+const pr=(p,label,extra="")=>`<div class="pr${has(p)?"":" na"}"><strong>${gbp(p)}</strong>${label}${extra}</div>`;
+const tag=(t,w)=>t?`<span class="tag${w?" w":""}">${esc(t)}</span>`:"";
+const progress=()=>{$("#src").textContent=`Loading dm+d ${(got.d/1e6).toFixed(0)} MB · C+D ${(got.c/1e6).toFixed(0)} MB`};
+
+async function fetchJSON(u,k){
+  const res=await fetch(u);if(!res.ok)throw new Error(res.status);
+  const reader=res.body.getReader(),chunks=[];
+  for(;;){const{done,value}=await reader.read();if(done)break;chunks.push(value);got[k]+=value.length;progress()}
+  return JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+}
+async function load(){
+  const [d,c]=await Promise.allSettled([fetchJSON("data/dmd-index.json","d"),fetchJSON("data/cnd-index.json","c")]);
+  if(d.status==="fulfilled")D=d.value;
+  if(c.status==="fulfilled")C=c.value;
+  di=D.rows.map(r=>[r[1],r[2],r[4],D.suppliers[r[3]],r[8],r[0]].join(" ").toLowerCase());
+  ci=C.rows.map(r=>[r[1],C.manufacturers[r[2]],r[3],r[0],r[10],r[8]].join(" ").toLowerCase());
+  D.rows.forEach((r,i)=>{if(r[0])dA.set(r[0],i);if(r[8]&&!dG.has(r[8]))dG.set(r[8],i)});
+  C.rows.forEach((r,i)=>{if(r[8]&&!cA.has(r[8]))cA.set(r[8],i);if(r[10]&&!cG.has(r[10]))cG.set(r[10],i)});
+  const parts=[D.rows.length?`dm+d ${D.release} · ${D.rows.length.toLocaleString()} packs`:"dm+d not loaded",
+    C.rows.length?`C+D Data ${C.fetched} · ${C.rows.length.toLocaleString()} products`:"C+D Data not loaded yet"];
+  $("#src").textContent=parts.join("  |  ");
+}
+
+function dCard(r){
+  if(!r)return '<div class="card miss"><span class="lbl">NHS dm+d</span>Not in dm+d</div>';
+  return `<div class="card"><span class="lbl">NHS dm+d</span><div><b>${esc(r[2])}</b><div class="sub">${esc(D.suppliers[r[3]])}</div>
+    <div class="tags">${tag(r[5],r[5]==="POM")}${tag(r[9],1)}${r[8]?tag("GTIN "+r[8]):tag("No barcode",1)}${tag("dm+d "+r[0])}</div></div>
+    <div class="price">${pr(r[6],"NHS list price")}${pr(r[7],has(r[7])?"Drug Tariff":"Not in Drug Tariff")}</div></div>`;
+}
+function cCard(r,d){
+  if(!r)return `<div class="card miss"><span class="lbl">C+D Data</span>${C.rows.length?"Not in C+D Data":"C+D Data not loaded yet"}</div>`;
+  let diff="";
+  if(d&&has(d[6])&&has(r[5])){const pc=Math.round((r[5]-d[6])/d[6]*100);diff=`<div class="diff ${pc>0?"up":"down"}">${pc===0?"same as":pc>0?"+"+pc+"% vs":pc+"% vs"} NHS list</div>`}
+  return `<div class="card"><span class="lbl">C+D Data</span><div><b>${esc(r[1])}</b><div class="sub">${esc(C.manufacturers[r[2]])}${r[3]?" · "+esc(r[3]):""}</div>
+    <div class="tags">${tag(r[4],r[4]==="POM")}${r[12]?tag("Fridge",1):""}${tag(r[0]&&"PIP "+r[0])}${r[10]?tag("GTIN "+r[10]):tag("No barcode",1)}${r[8]?tag("dm+d "+r[8]):tag("No dm+d ID",1)}</div></div>
+    <div class="price">${pr(r[5],"Trade price",diff)}${pr(r[6],"Retail price")}</div></div>`;
+}
+
+function search(){
+  const q=$("#q").value.trim().toLowerCase(),toks=q.split(/\s+/).filter(Boolean);
+  if(!toks.length){$("#meta").textContent="";$("#list").innerHTML='<p class="empty">Type at least one word. All words must match.</p>';return}
+  const m=idx=>{const h=[];for(let i=0;i<idx.length&&h.length<300;i++)if(toks.every(t=>idx[i].includes(t)))h.push(i);return h};
+  const dh=m(di),ch=m(ci),pairs=[],usedC=new Set,usedD=new Set;
+  for(const i of dh){const r=D.rows[i];let j=cA.get(r[0]);if(j==null&&r[8])j=cG.get(r[8]);if(j!=null)usedC.add(j);usedD.add(i);pairs.push([i,j])}
+  for(const j of ch){if(usedC.has(j))continue;const r=C.rows[j];let i=r[8]?dA.get(r[8]):undefined;if(i==null&&r[10])i=dG.get(r[10]);if(i!=null&&usedD.has(i))continue;if(i!=null)usedD.add(i);usedC.add(j);pairs.push([i,j])}
+  const n={both:0,dmd:0,cnd:0};pairs.forEach(([i,j])=>n[i!=null&&j!=null?"both":i!=null?"dmd":"cnd"]++);
+  const shown=pairs.filter(([i,j])=>view==="all"||(view==="both"?i!=null&&j!=null:view==="dmd"?j==null:i==null));
+  $("#meta").textContent=pairs.length?`${pairs.length} packs · ${n.both} in both · ${n.dmd} dm+d only · ${n.cnd} C+D only`:"";
+  if(!shown.length){$("#list").innerHTML=`<div class="none"><p><b>No ${view==="all"?"":"matching "}results for “${esc(q)}”.</b></p></div>`;return}
+  $("#list").innerHTML=shown.slice(0,60).map(([i,j])=>{const d=i!=null?D.rows[i]:null;return `<div class="pair">${dCard(d)}${cCard(j!=null?C.rows[j]:null,d)}</div>`}).join("")
+    +(shown.length>60?'<p class="sub">Showing first 60. Add a word to narrow down.</p>':"");
+}
+
+$("#chips").innerHTML=PRESETS.map(p=>`<button class="chip" data-p="${p}">${p}</button>`).join("");
+$("#chips").onclick=e=>{const p=e.target.dataset.p;if(p){$("#q").value=p;search()}};
+const seg=()=>$("#seg").innerHTML=VIEWS.map(([k,l])=>`<button class="chip" data-v="${k}" aria-pressed="${k===view}">${l}</button>`).join("");
+seg();$("#seg").onclick=e=>{const v=e.target.dataset.v;if(v){view=v;seg();search()}};
+let t;$("#q").oninput=()=>{clearTimeout(t);t=setTimeout(search,150)};
+
+load().then(()=>{$("#q").value="botox";search()});
+}
+</script>

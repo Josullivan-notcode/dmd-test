@@ -40,12 +40,16 @@ header p{margin:8px 0 0;max-width:62ch}
 .none p{margin:0}
 .empty{color:var(--mute);font-size:14px}
 .note{font-size:13px;color:var(--mute);margin-top:24px}
+nav.pages{display:flex;gap:6px;margin-top:14px;font-size:14px}
+nav.pages a{color:#04140c;border:1px solid #04140c55;border-radius:99px;padding:4px 12px;text-decoration:none}
+nav.pages a[aria-current]{background:#04140c;color:#d9ffe9}
 </style>
 
 <header class="band">
   <h1>Streamline drug search</h1>
   <p>Test search of free NHS dm+d data for the Streamline prescribing tab. Type to search by brand, generic name or barcode.</p>
   <span class="src" id="src">Loading dm+d…</span>
+  <nav class="pages"><a href="./" aria-current="page">dm+d search</a><a href="compare.html">Compare with C+D</a></nav>
 </header>
 
 <div class="band">

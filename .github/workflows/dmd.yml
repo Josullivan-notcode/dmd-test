@@ -8,6 +8,7 @@ on:
     - cron: "0 7 * * 4"  # weekly, after the Monday dm+d release
 permissions:
   contents: write
+  actions: write
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -20,11 +21,16 @@ jobs:
         env:
           TRUD_API_KEY: ${{ secrets.TRUD_API_KEY }}
         run: python scripts/check_dmd.py
-      - name: Save results
+      - name: Save results and redeploy
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           [ -f results/summary.md ] || exit 0
           cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add results docs/data
-          git diff --cached --quiet || (git commit -m "Update dm+d coverage results and search index" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Update dm+d coverage results and search index"
+          git pull --rebase -q origin main && git push
+          gh workflow run vercel.yml --ref main

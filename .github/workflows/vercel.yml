@@ -4,12 +4,8 @@ on:
   push:
     branches: [main]
     paths: ["docs/**", ".github/workflows/vercel.yml"]
-  # The data workflow pushes with GITHUB_TOKEN, which doesn't trigger push events,
-  # so redeploy whenever it finishes.
-  workflow_run:
-    workflows: ["dm+d coverage test"]
-    types: [completed]
-    branches: [main]
+  # The data workflows push with GITHUB_TOKEN (which doesn't fire push events),
+  # so they start this workflow themselves with `gh workflow run`.
 concurrency:
   group: vercel-production
   cancel-in-progress: true

@@ -1,0 +1,36 @@
+name: C+D Data index
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/fetch_cnd.py", ".github/workflows/cnd.yml"]
+  schedule:
+    - cron: "0 6 * * *"  # daily; C+D publishes changes every day
+permissions:
+  contents: write
+  actions: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull C+D full extract
+        env:
+          CND_APP_KEY: ${{ secrets.CND_APP_KEY }}
+          CND_APP_SECRET: ${{ secrets.CND_APP_SECRET }}
+        run: python scripts/fetch_cnd.py
+      - name: Save index and redeploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f docs/data/cnd-index.json ] || exit 0
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs/data/cnd-index.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update C+D Data search index"
+          git pull --rebase -q origin main && git push
+          gh workflow run vercel.yml --ref main
