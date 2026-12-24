@@ -1,8 +1,8 @@
 # dm+d coverage for Streamline
 
-Release: Release 12.1.0 (2026-12-14)
+Release: Release 12.2.0 (2026-12-21)
 
-Totals in release: 167,958 AMPs, 187,910 packs, 187,910 with list price, 81,658 with a live GTIN
+Totals in release: 167,983 AMPs, 187,937 packs, 187,937 with list price, 81,680 with a live GTIN
 
 | Group | Term | Packs found | With price | With GTIN |
 |---|---|---|---|---|
