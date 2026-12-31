@@ -1,8 +1,8 @@
 # dm+d coverage for Streamline
 
-Release: Release 12.2.0 (2026-12-21)
+Release: Release 12.3.0 (2026-12-28)
 
-Totals in release: 167,983 AMPs, 187,937 packs, 187,937 with list price, 81,680 with a live GTIN
+Totals in release: 168,013 AMPs, 187,980 packs, 187,980 with list price, 81,712 with a live GTIN
 
 | Group | Term | Packs found | With price | With GTIN |
 |---|---|---|---|---|
@@ -42,5 +42,5 @@ Totals in release: 167,983 AMPs, 187,937 packs, 187,937 with list price, 81,680 
 | Clinic consumables | hyaluronidase | 7 | 7 | 1 |
 | Clinic consumables | emla | 9 | 9 | 6 |
 | Clinic consumables | lmx4 | 0 | 0 | 0 |
-| Clinic consumables | lidocaine | 229 | 207 | 74 |
+| Clinic consumables | lidocaine | 230 | 208 | 75 |
 | Clinic consumables | lignocaine | 0 | 0 | 0 |
